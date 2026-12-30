@@ -13,6 +13,18 @@
 
 ---
 
+## V1.1.1 — 2026-12-30（黄金模板脚本车轮命名兼容修复）
+
+### 修复
+
+- **`tools/make_golden_template.py` 车轮蓝图识别**：兼容 CARLA 官方车型的车轮命名
+  （`BP_<车型>_FLW / FRW / RLW / RRW`），不再把四个车轮蓝图误判为 `BP_*` 主蓝图导致
+  `BP_Template` 命名冲突；左/右车轮分别映射为 `Template_FrontWheel_L/_R`、
+  `Template_RearWheel_L/_R`（全称 `*FrontWheel*` / `*RearWheel*` 仍映射为
+  `Template_FrontWheel` / `Template_RearWheel`），同步更新脚本文档与 `DEPLOYMENT.md` 说明。
+
+---
+
 ## V1.1.0 — 2026-12-30（黄金模板生成工具 + 系统化部署手册）
 
 ### 新增

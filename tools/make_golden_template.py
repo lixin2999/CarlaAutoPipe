@@ -18,10 +18,12 @@
     1. 将 <Vehicles>/<source> 整套资产复制到 <Vehicles>/_Template（默认名）；
     2. 按插件（VehicleBlueprintAssembler.cpp）的资产识别规则成对重命名
        .uasset / .uexp：
-           BP_*          -> BP_Template
-           *AnimBP*      -> AnimBP_Template
-           *FrontWheel*  -> Template_FrontWheel
-           *RearWheel*   -> Template_RearWheel
+           BP_*                       -> BP_Template（主车辆蓝图）
+           *AnimBP*                   -> AnimBP_Template
+           *FrontWheel* / *_FLW      -> Template_FrontWheel / Template_FrontWheel_L
+           *FrontWheel* / *_FRW      -> Template_FrontWheel / Template_FrontWheel_R
+           *RearWheel*  / *_RLW      -> Template_RearWheel / Template_RearWheel_L
+           *RearWheel*  / *_RRW      -> Template_RearWheel / Template_RearWheel_R
        其余资产保持原名并提示；
     3. 打印改名映射，并用 carla_asset.checksum.template_checksum 计算目录指纹
        （与 UE 侧 TemplateHashGuard 同算法），供写入 Manifest 的
@@ -41,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -49,21 +52,35 @@ from typing import List, Optional, Tuple
 REPO_ROOT = Path(__file__).resolve().parent.parent
 JUNK_FILES = {".ds_store", "thumbs.db", "desktop.ini"}
 
-# 规则按顺序匹配（大小写不敏感），返回 (类别, 模板资产名)
-RULES = (
-    ("anim_bp", lambda s: "animbp" in s, "AnimBP_Template"),
-    ("front_wheel", lambda s: "frontwheel" in s, "Template_FrontWheel"),
-    ("rear_wheel", lambda s: "rearwheel" in s, "Template_RearWheel"),
-    ("vehicle_bp", lambda s: s.startswith("bp_"), "BP_Template"),
-)
+
+def _has_token(low: str, token: str) -> bool:
+    """按 `_`/`-` 分隔的独立片段匹配（如 BP_Tesla_FLW 命中 flw）。"""
+    return re.search(rf"(^|[_\-]){re.escape(token)}($|[_\-])", low) is not None
 
 
 def classify(stem: str) -> Tuple[Optional[str], Optional[str]]:
-    """按插件识别规则返回 (类别, 新资产名)；未匹配返回 (None, None)。"""
+    """按插件识别规则返回 (类别, 新资产名)；未匹配返回 (None, None)。
+
+    车轮蓝图同时兼容全称（*FrontWheel* / *RearWheel*）与 CARLA 官方常见的
+    FLW/FRW/RLW/RRW 缩写（左右独立蓝图时分别映射为 *_L / *_R）。
+    """
     low = stem.lower()
-    for category, predicate, new_name in RULES:
-        if predicate(low):
-            return category, new_name
+    if "animbp" in low:
+        return "anim_bp", "AnimBP_Template"
+    if "frontwheel" in low or _has_token(low, "flw") or _has_token(low, "frw"):
+        if _has_token(low, "flw"):
+            return "front_wheel", "Template_FrontWheel_L"
+        if _has_token(low, "frw"):
+            return "front_wheel", "Template_FrontWheel_R"
+        return "front_wheel", "Template_FrontWheel"
+    if "rearwheel" in low or _has_token(low, "rlw") or _has_token(low, "rrw"):
+        if _has_token(low, "rlw"):
+            return "rear_wheel", "Template_RearWheel_L"
+        if _has_token(low, "rrw"):
+            return "rear_wheel", "Template_RearWheel_R"
+        return "rear_wheel", "Template_RearWheel"
+    if low.startswith("bp_"):
+        return "vehicle_bp", "BP_Template"
     return None, None
 
 
