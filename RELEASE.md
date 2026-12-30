@@ -7,7 +7,42 @@
 >   - **问题修复 / 功能完善** → 第三位 `<patch>` 递增；
 >   - 破坏性契约变更（退出码语义、Manifest Schema 不兼容改动）→ 第一位 `<major>` 递增，需单独评审。
 > - 每次迭代在本文件**顶部新增**一个版本条目，**永不删除历史条目**；
+> - **强制要求**：无论功能开发还是问题修复，每次变更都必须新增版本条目；无特殊说明时，
+>   功能新增/变更默认第二位递增、问题修复/功能完善默认第三位递增；
 > - 条目分类标记：`新增` / `变更` / `修复` / `完善` / `已知限制`。
+
+---
+
+## V1.1.0 — 2026-12-30（黄金模板生成工具 + 系统化部署手册）
+
+### 新增
+
+- **黄金模板生成脚本** `tools/make_golden_template.py`：从官方车型目录（默认 `Tesla` /
+  `vehicle.tesla.model3`）复制整套资产到 `Content/Carla/Blueprints/Vehicles/_Template/`，
+  并按插件识别规则成对重命名 `.uasset/.uexp`（`BP_*`→`BP_Template`、
+  `*AnimBP*`→`AnimBP_Template`、`*FrontWheel*`→`Template_FrontWheel`、
+  `*RearWheel*`→`Template_RearWheel`）；支持 `--dry-run` 预览、`--force` 重建、
+  `--vehicles-dir` 显式指定，缺省从 `configs/settings.json` 的 `golden_template_dir`
+  推导；完成后调用 `carla_asset.checksum.template_checksum` 打印目录指纹供写入 Manifest。
+
+### 修复
+
+- **`requirements.txt` 编码**：增加 UTF-8 BOM，修复 Windows 中文环境下
+  `pip install -r requirements.txt` 按 GBK(cp936) 解码含中文注释的 UTF-8 文件报
+  `UnicodeDecodeError: 'gbk' codec can't decode byte 0xa1` 的安装失败。
+
+### 完善
+
+- **`docs/DEPLOYMENT.md` 重写为系统化部署手册**：部署总览（角色矩阵/拓扑/路径约定）、
+  通用前提与版本矩阵、构建端 9 步部署（Python 工具链、Blender、VS2019 组件、
+  UE 4.26 源码引擎含 `Missing ...UnrealBuildTool.exe after build` 排查、CARLA 源码工程、
+  插件安装编译验证、黄金模板指纹、Release CARLA + `settings.json` + `doctor` 验收）、
+  运行端（Windows/Linux）、CI Agent、端到端作业命令表、目录与权限、升级与回滚、
+  17 项部署验收清单、部署期故障速查。
+- 同步更新 `USER_MANUAL.md` / `TROUBLESHOOTING.md` / `INJECT_RELEASE.md` 中指向
+  DEPLOYMENT 的章节引用（模板指纹计算 → §2 步骤 8；手工回滚 → §7.2）。
+- 版本号同步至 V1.1.0（`pyproject.toml` / `carla_asset/__init__.py` / `gui/__init__.py` /
+  README / 文档头）。
 
 ---
 

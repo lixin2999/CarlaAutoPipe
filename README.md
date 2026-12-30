@@ -1,6 +1,6 @@
 # CARLA 车辆与地图资产自动化导入工具（carla-asset-pipeline）
 
-**版本：V1.0.1** ｜ 适用 CARLA **0.9.16**（UE 4.26）｜ 依据《CARLA 车辆与地图资产自动化导入工具系统详细设计文档 V1.4》实现
+**版本：V1.1.0** ｜ 适用 CARLA **0.9.16**（UE 4.26）｜ 依据《CARLA 车辆与地图资产自动化导入工具系统详细设计文档 V1.4》实现
 
 一套面向仿真资产团队的端到端工具链：将第三方车辆 / 地图资产从 **原始 FBX** 一路自动化推进到
 **可注入 Release 版 CARLA 的标准资产包**，覆盖前置校验、自动绑骨、UE 引擎导入与工厂注册、
@@ -110,6 +110,7 @@ GUI：`carla-asset-gui` —— 按左侧步骤树 1→7 顺序执行即可。
 ├── plugin/CarlaAssetImporter/        # UE 4.26 C++ 插件源码（目标机编译）
 ├── gui/                              # PyQt5 GUI 薄壳
 ├── ci/pipeline.yml                   # 四 Stage 流水线
+├── tools/make_golden_template.py     # 黄金模板 _Template 生成脚本（复制源车型+重命名）
 ├── tests/                            # pytest 单元测试
 └── docs/                             # 用户手册/部署/技术规范/RELEASE
 ```
@@ -127,8 +128,8 @@ GUI：`carla-asset-gui` —— 按左侧步骤树 1→7 顺序执行即可。
 
 初始版本 **V1.0.0**。此后：功能新增/变更 → 第二位（次版本号）递增；问题修复/功能完善 →
 第三位（修订号）递增。每次迭代在 [RELEASE.md](RELEASE.md) 顶部新增条目，不删除历史。
-当前版本 **V1.0.1**（代码审查整改：注入幂等/回滚全通路闭环、zip 穿越防护、smoke JUnit
-落地、C++ 插件哈希排序/退出码/异步等待修复，详见 RELEASE.md）。
+当前版本 **V1.1.0**（新增黄金模板生成脚本 `tools/make_golden_template.py`、系统化部署手册、
+修复 `requirements.txt` 编码问题，详见 RELEASE.md）。
 
 ## License / 合规
 
