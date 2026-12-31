@@ -98,8 +98,7 @@ UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 		{
 			BI->SetCollisionProfileName(TEXT("PhysicsBody"));
 			BI->bSimulatePhysics = false;   // 车身由车辆组件驱动
-			BI->bOverrideMass = true;
-			BI->MassInKgOverride = Manifest.Physics.MassKg;
+			BI->SetMassOverride(Manifest.Physics.MassKg, true);
 		}
 		Phys->SkeletalBodySetups.Add(BodySetup);
 	}

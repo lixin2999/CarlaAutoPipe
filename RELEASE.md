@@ -13,6 +13,15 @@
 
 ---
 
+## V1.1.14 — 2026-12-31（插件编译第九轮修复：质量覆盖改用 SetMassOverride）
+
+### 修复
+
+- **`VehiclePhysicsBuilder.cpp`**：`MassInKgOverride` 为 protected 成员，改用公开接口
+  `FBodyInstance::SetMassOverride(MassKg, true)` 设置质量覆盖。
+
+---
+
 ## V1.1.13 — 2026-12-31（插件编译第八轮修复：FKSphereElem、BodyInstance 反射获取）
 
 ### 修复
