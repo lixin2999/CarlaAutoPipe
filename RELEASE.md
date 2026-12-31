@@ -13,6 +13,21 @@
 
 ---
 
+## V1.1.7 — 2026-12-31（插件编译第二轮修复：generated.h 位置、类名、FBX 导入 API）
+
+### 修复
+
+- **`AssetManifest.h`**：`#include "AssetManifest.generated.h"` 移至 USTRUCT 声明之前
+  （放末尾时 `GENERATED_BODY()` 宏展开时尚未定义，C4430 依旧报错）；
+- **`CarlaAssetImportCommandlet.cpp`**：移除 UE 4.26 不存在的
+  `FCoreUObjectDelegates::PostGarbageCollect` 广播；修正类名 `UVehicleFactoryRegistrar`
+  → `UCarlaVehicleFactoryRegistrar`、`FCarlaMapImporter` → `UCarlaMapImporter`；
+- **`CarlaFbxImporter.cpp`**：移除 `UFbxImportUI::bAutomatedImportShouldResetToDefaultSettings`；
+  `ImportObject` 第 7 参改为 `bool&` 局部变量；`USkeletalMesh::GetSkeleton/SetSkeleton`
+  改为直接访问 `Skeleton` 成员。
+
+---
+
 ## V1.1.6 — 2026-12-31（插件 C++ 首次真实编译错误修复：UHT/JSON/C++14/头文件冲突）
 
 ### 修复

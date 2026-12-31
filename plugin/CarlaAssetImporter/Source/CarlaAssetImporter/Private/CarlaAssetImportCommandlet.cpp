@@ -59,7 +59,6 @@ void UCarlaAssetImportCommandlet::CollectGarbageExplicit()
 {
 	// ★显式清理与垃圾回收（V1.4 §4.3）：防止 Headless 编辑器批量导入堆积 OOM
 	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
-	FCoreUObjectDelegates::PostGarbageCollect.Broadcast();
 }
 
 int32 UCarlaAssetImportCommandlet::Main(const FString& Params)
@@ -106,7 +105,7 @@ int32 UCarlaAssetImportCommandlet::Main(const FString& Params)
 
 	// ---- 收尾：刷新事务队列 + 显式 GC + 报告 --------------------------------
 	// ★延迟编译事务队列在批处理末尾统一 CompileBlueprint（V1.4 §4.4）
-	UVehicleFactoryRegistrar::FlushPendingRegistrations(bDryRun);
+	UCarlaVehicleFactoryRegistrar::FlushPendingRegistrations(bDryRun);
 	CollectGarbageExplicit();
 
 	if (RetCode == 0 && HasErrors())
@@ -249,7 +248,7 @@ int32 UCarlaAssetImportCommandlet::ProcessMap(const FString& ManifestPath)
 	const int32 Ret = Importer.ImportMap(Manifest, bDryRun);
 	if (Ret != 0)
 	{
-		for (const FCarlaMapImporter::FIssue& I : Importer.GetIssues())
+		for (const UCarlaMapImporter::FIssue& I : Importer.GetIssues())
 		{
 			LogIssue(*I.Level, I.Code, I.Message, I.Suggestion);
 		}

@@ -34,12 +34,12 @@ namespace
 		ImportUI->bImportAnimations = false;   // CARLA 程序化动画，无动画序列
 		ImportUI->bImportMaterials = true;
 		ImportUI->bImportTextures = true;
-		ImportUI->bAutomatedImportShouldResetToDefaultSettings = true;
 
 		const FName SafeName(*AssetName);   // 资产名不含路径（由 BuildAssetLocation 保证）
 		UClass* TargetClass = bAsSkeletal ? USkeletalMesh::StaticClass() : UStaticMesh::StaticClass();
+		bool bUpdating = false;
 		UObject* Result = FbxFactory->ImportObject(
-			TargetClass, Package, SafeName, RF_Standalone, FilePath, nullptr, false);
+			TargetClass, Package, SafeName, RF_Standalone, FilePath, nullptr, bUpdating);
 
 		FbxFactory->RemoveFromRoot();
 		return Result;
@@ -78,9 +78,9 @@ USkeletalMesh* UCarlaFbxImporter::ImportSkeletalMesh(const FCarlaVehicleManifest
 	// ★挂接官方标准骨架（红线：不创建/不修改骨架，仅引用）
 	USkeleton* StdSkeleton = Cast<USkeleton>(StaticLoadObject(USkeleton::StaticClass(),
 		nullptr, *GetStandardSkeletonPath()));
-	if (StdSkeleton && Mesh->GetSkeleton() != StdSkeleton)
+	if (StdSkeleton && Mesh->Skeleton != StdSkeleton)
 	{
-		Mesh->SetSkeleton(StdSkeleton);
+		Mesh->Skeleton = StdSkeleton;
 		Mesh->PostEditChange();
 	}
 	else if (!StdSkeleton)

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "AssetManifest.generated.h"
 
 /** Manifest 解析结果的内存模型（对应 schemas/vehicle.schema.json 与 map.schema.json）。 */
 
@@ -97,5 +98,3 @@ public:
 	/** 加载并校验地图 Manifest。 */
 	static bool LoadMap(const FString& Path, FCarlaMapManifest& Out, FString& OutError);
 };
-
-#include "AssetManifest.generated.h"
