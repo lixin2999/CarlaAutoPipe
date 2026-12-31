@@ -13,6 +13,16 @@
 
 ---
 
+## V1.1.13 — 2026-12-31（插件编译第八轮修复：FKSphereElem、BodyInstance 反射获取）
+
+### 修复
+
+- **`VehiclePhysicsBuilder.cpp`**：`FSphereElem` → `FKSphereElem`；移除 `FKConvexElem::ElemScale`；
+  通过反射（`BodyInstance`/`DefaultInstance` 结构属性）获取 `FBodyInstance*` 后设置碰撞配置、
+  模拟开关与质量覆盖（4.26 中 `UBodySetup`/`USkeletalBodySetup` 无直接 `BodyInstance` 成员）。
+
+---
+
 ## V1.1.12 — 2026-12-31（插件编译第七轮修复：FScriptArrayHelper::AddValues 签名、移除 SkeletalBodySetup.h）
 
 ### 修复

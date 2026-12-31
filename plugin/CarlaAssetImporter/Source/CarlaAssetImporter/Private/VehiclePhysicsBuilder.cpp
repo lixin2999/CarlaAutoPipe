@@ -6,10 +6,12 @@
 #include "Engine/SkeletalMesh.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "PhysicsEngine/BodyInstance.h"
 #include "PhysicsEngine/AggregateGeom.h"
 #include "PhysicsEngine/ConvexElem.h"
 #include "PhysicsEngine/SphereElem.h"
 #include "UObject/Package.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -20,6 +22,24 @@ namespace
 	{
 		USkeletalBodySetup* Body = NewObject<USkeletalBodySetup>(Phys, Name);
 		return Body;
+	}
+
+	/** 反射获取 BodySetup 上的 FBodyInstance（4.26 属性名可能为 BodyInstance/DefaultInstance）。 */
+	FBodyInstance* GetBodyInstance(UBodySetup* Setup)
+	{
+		const TCHAR* PropNames[] = { TEXT("BodyInstance"), TEXT("DefaultInstance") };
+		for (const TCHAR* PropName : PropNames)
+		{
+			FStructProperty* Prop = CastField<FStructProperty>(
+				Setup->GetClass()->FindPropertyByName(PropName));
+			if (Prop && Prop->Struct &&
+				Prop->Struct->GetName() == TEXT("BodyInstance"))
+			{
+				return reinterpret_cast<FBodyInstance*>(
+					Prop->ContainerPtrToValuePtr<void>(Setup));
+			}
+		}
+		return nullptr;
 	}
 }
 
@@ -73,12 +93,14 @@ UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 				(Corner & 2) ? Bounds.Max.Y : Bounds.Min.Y,
 				(Corner & 4) ? Bounds.Max.Z : Bounds.Min.Z));
 		}
-		Convex.ElemScale = FVector(0.98f, 0.98f, 0.98f);   // 微内缩防止与地面 Z-fighting
 		BodySetup->AggGeom.ConvexElems.Add(Convex);
-		BodySetup->BodyInstance.SetCollisionProfileName(TEXT("PhysicsBody"));
-		BodySetup->BodyInstance.bSimulatePhysics = false;   // 车身由车辆组件驱动
-		BodySetup->BodyInstance.bOverrideMass = true;
-		BodySetup->BodyInstance.MassInKgOverride = Manifest.Physics.MassKg;
+		if (FBodyInstance* BI = GetBodyInstance(BodySetup))
+		{
+			BI->SetCollisionProfileName(TEXT("PhysicsBody"));
+			BI->bSimulatePhysics = false;   // 车身由车辆组件驱动
+			BI->bOverrideMass = true;
+			BI->MassInKgOverride = Manifest.Physics.MassKg;
+		}
 		Phys->SkeletalBodySetups.Add(BodySetup);
 	}
 
@@ -99,11 +121,14 @@ UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 		USkeletalBodySetup* WheelBody = NewBodySetup(Phys, FName(*FString::Printf(
 			TEXT("BodySetup_%s"), Bone)));
 		WheelBody->BoneName = FName(Bone);
-		FSphereElem Sphere;
+		FKSphereElem Sphere;
 		Sphere.Radius = WheelRadiusCM;
 		WheelBody->AggGeom.SphereElems.Add(Sphere);
-		WheelBody->BodyInstance.SetCollisionProfileName(TEXT("BlockAll"));
-		WheelBody->BodyInstance.bSimulatePhysics = false; // Kinematic：由车轮蓝图驱动
+		if (FBodyInstance* BI = GetBodyInstance(WheelBody))
+		{
+			BI->SetCollisionProfileName(TEXT("BlockAll"));
+			BI->bSimulatePhysics = false; // Kinematic：由车轮蓝图驱动
+		}
 		if (FBoolProperty* HitProp = CastField<FBoolProperty>(
 			USkeletalBodySetup::StaticClass()->FindPropertyByName(TEXT("bGenerateHitEvents"))))
 		{
