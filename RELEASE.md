@@ -13,6 +13,17 @@
 
 ---
 
+## V1.1.9 — 2026-12-31（插件编译第四轮修复：移除 StreamableManager 头依赖）
+
+### 修复
+
+- **`MapImporter.cpp`**：移除对 `StreamableManager.h` 的包含与 `FStreamableManager`
+  调用（UE 4.26 头路径不确定），`WaitForSceneReady` 改为直接调用
+  `ProcessAsyncLoading(false, false, 0.f)` 泵送异步加载 + 轮询物理 Body 就绪，
+  补 `HAL/PlatformProcess.h` 头文件。
+
+---
+
 ## V1.1.8 — 2026-12-31（插件编译第三轮修复：资产数据/软引用属性/头文件路径）
 
 ### 修复

@@ -1,6 +1,6 @@
 // Copyright CarlaAutoPipe Team. All Rights Reserved.
 //
-// 移植说明：基于 UE 4.26 公开 API（FStreamableManager / NavigationSystem /
+// 移植说明：基于 UE 4.26 公开 API（ProcessAsyncLoading / NavigationSystem /
 // FEditorFileUtils）编写；CARLA OpenDRIVE Actor（ACarlaOpenDriveMap）通过类名
 // 反射加载，避免对 Carla 模块的编译期依赖。部署时核对签名见 docs/DEPLOYMENT.md。
 #include "MapImporter.h"
@@ -9,17 +9,15 @@
 #include "CarlaFbxImporter.h"
 #include "TemplateHashGuard.h"
 #include "Editor.h"
-#include "Engine/AssetManager.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/WorldSettings.h"
 #include "Components/PrimitiveComponent.h"
-#include "StreamableManager.h"
+#include "HAL/PlatformProcess.h"
 #include "NavigationSystem.h"
 #include "FileHelpers.h"
 #include "Misc/Paths.h"
@@ -188,18 +186,15 @@ bool UCarlaMapImporter::WaitForSceneReady(UWorld* World, float TimeoutSec)
 	{
 		return false;
 	}
-	FStreamableManager& Streamable = UAssetManager::GetStreamableManager();
 	const double Deadline = FPlatformTime::Seconds() + TimeoutSec;
 
-	// ★轮询保护：先驱动并等待流式加载（FStreamableManager / ProcessAsyncLoading）
-	// 完成，再逐 Actor 检查目标世界内已注册 PrimitiveComponent 的物理 Body 是否
-	// 创建完毕，才放行 NavMesh 重建。主线程独占 Sleep 无法自然泵送异步加载，
-	// 必须显式 ProcessAsyncLoading 驱动；同时避免全局 TObjectIterator 性能开销。
+	// ★轮询保护：先泵送异步加载（ProcessAsyncLoading）完成，再逐 Actor 检查目标
+	// 世界内已注册 PrimitiveComponent 的物理 Body 是否创建完毕，才放行 NavMesh
+	// 重建。主线程独占 Sleep 无法自然泵送异步加载，必须显式驱动；同时避免
+	// 全局 TObjectIterator 性能开销。
 	while (FPlatformTime::Seconds() < Deadline)
 	{
-		ProcessAsyncLoading(true);                 // ★泵送异步加载管线，使等待可推进
-		Streamable.Tick();
-		const bool bLoading = Streamable.IsAsyncLoading();
+		ProcessAsyncLoading(false, false, 0.f);   // ★泵送异步加载管线，使等待可推进
 		bool bPhysicsPending = false;
 		for (FActorIterator It(World); It && !bPhysicsPending; ++It)
 		{
@@ -220,7 +215,7 @@ bool UCarlaMapImporter::WaitForSceneReady(UWorld* World, float TimeoutSec)
 				}
 			}
 		}
-		if (!bLoading && !bPhysicsPending)
+		if (!bPhysicsPending)
 		{
 			return true;
 		}
