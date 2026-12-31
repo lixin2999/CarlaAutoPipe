@@ -13,6 +13,19 @@
 
 ---
 
+## V1.1.2 — 2026-12-31（部署手册命令可直接复制执行）
+
+### 修复
+
+- **`docs/DEPLOYMENT.md` 路径占位符**：§0.3 改为在 PowerShell 会话中一次性定义
+  `$REPO` / `$UE_ROOT` / `$CARLA_SRC` / `$CARLA_RELEASE` / `$BLENDER` 变量，全文命令与
+  验收表统一改用变量，避免复制 `<CARLA_SRC>` 等占位符导致「路径中具有非法字符」错误；
+  补充 PowerShell 中路径不能单独当命令执行的说明；§2 步骤 6 黄金模板校验资产名改为
+  实际生成的 `BP_Template` / `Template_FrontWheel_L/_R` / `Template_RearWheel_L/_R`
+  （含 `AnimBP_Template` 说明）；验收清单版本号同步。
+
+---
+
 ## V1.1.1 — 2026-12-30（黄金模板脚本车轮命名兼容修复）
 
 ### 修复
