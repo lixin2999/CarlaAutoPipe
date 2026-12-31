@@ -1,6 +1,6 @@
 # CARLA 车辆与地图资产自动化导入工具（carla-asset-pipeline）
 
-**版本：V1.1.4** ｜ 适用 CARLA **0.9.16**（UE 4.26）｜ 依据《CARLA 车辆与地图资产自动化导入工具系统详细设计文档 V1.4》实现
+**版本：V1.1.5** ｜ 适用 CARLA **0.9.16**（UE 4.26）｜ 依据《CARLA 车辆与地图资产自动化导入工具系统详细设计文档 V1.4》实现
 
 一套面向仿真资产团队的端到端工具链：将第三方车辆 / 地图资产从 **原始 FBX** 一路自动化推进到
 **可注入 Release 版 CARLA 的标准资产包**，覆盖前置校验、自动绑骨、UE 引擎导入与工厂注册、
@@ -128,7 +128,7 @@ GUI：`carla-asset-gui` —— 按左侧步骤树 1→7 顺序执行即可。
 
 初始版本 **V1.0.0**。此后：功能新增/变更 → 第二位（次版本号）递增；问题修复/功能完善 →
 第三位（修订号）递增。每次迭代在 [RELEASE.md](RELEASE.md) 顶部新增条目，不删除历史。
-当前版本 **V1.1.4**（修复插件 `.uplugin` 无效的 FBXImporter 依赖；部署手册命令改用 PowerShell 变量可直接复制执行、修正 UBT 路径验证；新增黄金模板生成脚本
+当前版本 **V1.1.5**（修复插件 `.uplugin`/`Build.cs` 无效的 FBXImporter 依赖与 FBX 头文件；部署手册命令改用 PowerShell 变量可直接复制执行、修正 UBT 路径验证；新增黄金模板生成脚本
 `tools/make_golden_template.py` 并兼容官方 `FLW/FRW/RLW/RRW` 车轮命名、系统化部署手册、
 修复 `requirements.txt` 编码问题，详见 RELEASE.md）。
 

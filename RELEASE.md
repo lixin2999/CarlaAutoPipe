@@ -13,6 +13,19 @@
 
 ---
 
+## V1.1.5 — 2026-12-31（插件 Build.cs 移除 FBXImporter 模块依赖并修正 FBX 头文件）
+
+### 修复
+
+- **`CarlaAssetImporter.Build.cs`**：从 `PrivateDependencyModuleNames` 移除不存在的
+  `FBXImporter` 模块，修复 `Could not find definition for module 'FBXImporter'` 导致
+  UBT 无法生成 makefile、插件无法编译的问题；
+- **`FbxImporter.cpp`**：头文件改为 UE 4.26 内置 `UnrealEd` 模块路径
+  `Factories/FbxFactory.h`、`Factories/FbxImportUI.h`；插件 `VersionName` 升至 1.0.2；
+  同步更新 `DEPLOYMENT.md` 插件编译验证清单条目。
+
+---
+
 ## V1.1.4 — 2026-12-31（插件 `.uplugin` 移除不存在的 FBXImporter 依赖）
 
 ### 修复

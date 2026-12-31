@@ -1,8 +1,8 @@
 // Copyright CarlaAutoPipe Team. All Rights Reserved.
 //
-// 移植说明：本文件基于 UE 4.26 经典 FBX 导入插件（Engine/Plugins/Editor/FBXImporter）
-// 的 UFbxFactory / UFbxImportUI 公开 API 编写；部署时请对照目标引擎安装目录的
-// FbxImportUI.h / FBXImporter.h 确认成员名与重载（见 docs/DEPLOYMENT.md 验证清单）。
+// 移植说明：本文件基于 UE 4.26 内置 UnrealEd 模块的 UFbxFactory / UFbxImportUI
+// 公开 API 编写；部署时请对照目标引擎安装目录的 FbxFactory.h / FbxImportUI.h
+// 确认成员名与重载（见 docs/DEPLOYMENT.md 验证清单）。
 #include "FbxImporter.h"
 
 #include "CarlaAssetImporter.h"
@@ -12,9 +12,9 @@
 #include "Engine/StaticMesh.h"
 #include "UObject/Package.h"
 
-// UE4.26 经典 FBX 导入管线（FBXImporter 插件公开头文件）
-#include "FBXImporter.h"
-#include "FbxImportUI.h"
+// UE4.26 经典 FBX 导入管线（内置 UnrealEd 模块，无独立 FBXImporter 插件）
+#include "Factories/FbxFactory.h"
+#include "Factories/FbxImportUI.h"
 
 namespace
 {

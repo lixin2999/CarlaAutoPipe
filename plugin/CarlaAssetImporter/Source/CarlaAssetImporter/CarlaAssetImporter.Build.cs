@@ -25,7 +25,8 @@ public class CarlaAssetImporter : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"FBXImporter",     // UFbxImportUI（UE4.26 经典 FBX 导入管线）
+			// 注：UFbxFactory / UFbxImportUI 在 UE 4.26 属于内置 UnrealEd 模块，
+			// 不存在名为 FBXImporter 的独立模块。
 			"PropertyEditor",
 			"Slate",
 			"SlateCore",
