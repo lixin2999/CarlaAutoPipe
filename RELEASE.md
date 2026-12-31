@@ -13,6 +13,17 @@
 
 ---
 
+## V1.1.15 — 2026-12-31（插件首次编译通过；修正文档中插件 DLL 验证路径）
+
+### 修复
+
+- 插件在 UE 4.26 上首次完整编译通过（生成 `UE4Editor-CarlaAssetImporter.dll`）；
+- **`docs/DEPLOYMENT.md`**：插件产物验证路径修正为
+  `Plugins/CarlaAssetImporter/Binaries/Win64/UE4Editor-CarlaAssetImporter.dll`
+  （UE 插件二进制输出在插件目录内，不在工程 `Binaries/Win64`）。
+
+---
+
 ## V1.1.14 — 2026-12-31（插件编译第九轮修复：质量覆盖改用 SetMassOverride）
 
 ### 修复

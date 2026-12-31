@@ -4,4 +4,4 @@
 调用 carla-asset CLI，并解析 ``--report`` 写出的 JSON 报告渲染界面。
 """
 
-__version__ = "V1.1.14"
+__version__ = "V1.1.15"
