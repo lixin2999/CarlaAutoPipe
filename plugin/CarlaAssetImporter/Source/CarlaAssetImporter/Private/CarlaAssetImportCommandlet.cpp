@@ -148,6 +148,8 @@ int32 UCarlaAssetImportCommandlet::ProcessVehicle(const FString& ManifestPath)
 			FString::Printf(TEXT("Golden template SHA-256 mismatch: expected=%s actual=%s"),
 				*Manifest.GoldenTemplateChecksum, *ActualHash),
 			TEXT("恢复模板目录原始内容，或确认合法后更新 Manifest golden_template_checksum"));
+		LogIssue(TEXT("INFO"), TEXT("TPL_HASH_TRACE"),
+			FCarlaTemplateHashGuard::GetLastDigestTrace(), TEXT(""));
 		return 3;   // ENVIRONMENT_ERROR —— 绝对卡点，防止误改模板导致连锁问题
 	}
 	UE_LOG(LogCarlaAssetImport, Log, TEXT("Golden template hash OK: %s"), *ActualHash);

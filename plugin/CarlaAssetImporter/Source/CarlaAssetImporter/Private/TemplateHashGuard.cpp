@@ -173,6 +173,8 @@ namespace
 	}
 }
 
+FString FCarlaTemplateHashGuard::LastDigestTrace;
+
 FString FCarlaTemplateHashGuard::GamePathToDisk(const FString& GamePath)
 {
 	// /Game/Carla/... -> <Project>/Content/Carla/...
@@ -198,6 +200,13 @@ bool FCarlaTemplateHashGuard::ComputeDirectoryDigest(const FString& DirPath, FSt
 	IFileManager::Get().FindFilesRecursive(Files, *Root, TEXT("*"), true, false);
 
 	// 相对路径（POSIX 正斜杠）+ 字典序排序，与 Python pathlib.as_posix() 一致
+	// ★显式剥根前缀，不依赖 FPaths::MakePathRelativeTo 在 4.26 上的隐含截断行为
+	FString RootNorm = Root;
+	RootNorm.ReplaceInline(TEXT("\\"), TEXT("/"));
+	if (!RootNorm.EndsWith(TEXT("/")))
+	{
+		RootNorm += TEXT("/");
+	}
 	TArray<FString> RelPaths;
 	TMap<FString, FString> AbsByRel;
 	for (const FString& Abs : Files)
@@ -207,9 +216,15 @@ bool FCarlaTemplateHashGuard::ComputeDirectoryDigest(const FString& DirPath, FSt
 		{
 			continue;
 		}
-		FString Rel = Abs;
-		FPaths::MakePathRelativeTo(Rel, *(Root / TEXT("")));
-		FPaths::NormalizeFilename(Rel);          // 反斜杠 -> 正斜杠
+		FString AbsNorm = Abs;
+		AbsNorm.ReplaceInline(TEXT("\\"), TEXT("/"));
+		if (!AbsNorm.StartsWith(RootNorm, ESearchCase::IgnoreCase))
+		{
+			UE_LOG(LogCarlaAssetImport, Error,
+				TEXT("Template file outside root: %s (root=%s)"), *AbsNorm, *RootNorm);
+			return false;
+		}
+		const FString Rel = AbsNorm.Mid(RootNorm.Len());
 		RelPaths.Add(Rel);
 		AbsByRel.Add(Rel, Abs);
 	}
@@ -223,6 +238,7 @@ bool FCarlaTemplateHashGuard::ComputeDirectoryDigest(const FString& DirPath, FSt
 	});
 
 	FCarlaSha256 Acc;
+	FString Trace = FString::Printf(TEXT("dir=%s files=%d\n"), *RootNorm, RelPaths.Num());
 	for (const FString& Rel : RelPaths)
 	{
 		// 1) 计算文件级 SHA-256
@@ -239,9 +255,22 @@ bool FCarlaTemplateHashGuard::ComputeDirectoryDigest(const FString& DirPath, FSt
 		Acc.Update(Rel);
 		Acc.UpdateUint8(0x00);
 		Acc.Update(FileDigest, 32);
+
+		FString FileHex;
+		for (uint8 B : FileDigest)
+		{
+			FileHex += FString::Printf(TEXT("%02x"), B);
+		}
+		Trace += FString::Printf(TEXT("%s|%s\n"), *Rel, *FileHex);
 	}
 	OutHex64 = Acc.FinalHex();
+	LastDigestTrace = Trace + FString::Printf(TEXT("actual=%s"), *OutHex64);
 	return true;
+}
+
+FString FCarlaTemplateHashGuard::GetLastDigestTrace()
+{
+	return LastDigestTrace;
 }
 
 bool FCarlaTemplateHashGuard::Verify(const FString& DirPath, const FString& ExpectedHex64,

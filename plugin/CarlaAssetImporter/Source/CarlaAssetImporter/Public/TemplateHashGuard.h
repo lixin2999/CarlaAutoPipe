@@ -27,6 +27,12 @@ public:
 
 	/** 将 /Game 内容路径映射为磁盘目录。 */
 	static FString GamePathToDisk(const FString& GamePath);
+
+	/** 最近一次 ComputeDirectoryDigest 的逐文件诊断跟踪（哈希不匹配时写入报告定位差异）。 */
+	static FString GetLastDigestTrace();
+
+private:
+	static FString LastDigestTrace;
 };
 
 /**

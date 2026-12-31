@@ -13,6 +13,22 @@
 
 ---
 
+## V1.1.16 — 2026-12-31（模板指纹 C++ 侧去根前缀归一化 + 逐文件诊断跟踪；修正 §6 插件 DLL 路径）
+
+### 修复
+
+- **`TemplateHashGuard.cpp` / `TemplateHashGuard.h`**：目录指纹的相对路径计算改为显式剥根前缀
+  （`ConvertRelativePathToFull` + 统一正斜杠 + 大小写不敏感前缀判定），不再依赖 UE 4.26 上
+  `FPaths::MakePathRelativeTo(Rel, *(Root / TEXT("")))` 的隐含截断行为（该调用与 Python 侧
+  `relative_to().as_posix()` 结果不一致时会导致 `TPL_HASH_MISMATCH` 误报退出码 3）；
+- **`CarlaAssetImportCommandlet.cpp` / `TemplateHashGuard`**：新增逐文件诊断跟踪
+  `GetLastDigestTrace()`（目录、文件数、每个文件的相对路径与 SHA-256、最终 actual 值），
+  指纹不匹配时以 `TPL_HASH_TRACE` INFO 条目写入引擎 JSON 报告，便于与 Python 侧逐项比对；
+- **`docs/DEPLOYMENT.md`**：§6 目录与权限表中插件 DLL 路径修正为
+  `$CARLA_SRC/Unreal/CarlaUE4/Plugins/CarlaAssetImporter/Binaries/Win64/`（与步骤 7 验证路径一致）。
+
+---
+
 ## V1.1.15 — 2026-12-31（插件首次编译通过；修正文档中插件 DLL 验证路径）
 
 ### 修复
