@@ -13,6 +13,28 @@
 
 ---
 
+## V1.1.4 — 2026-12-31（插件 `.uplugin` 移除不存在的 FBXImporter 依赖）
+
+### 修复
+
+- **`plugin/CarlaAssetImporter/CarlaAssetImporter.uplugin`**：移除 `Plugins` 段对
+  `FBXImporter` 插件的依赖（UE 4.26 无该插件，`UFbxFactory` 属于内置 `UnrealEd` 模块），
+  修复生成工程时 `Unable to find plugin 'FBXImporter'` 告警及插件无法被工程识别的问题；
+  插件 `VersionName` 升至 1.0.1；同步修正 `DEPLOYMENT.md` 插件编译验证清单对应条目。
+
+---
+
+## V1.1.3 — 2026-12-31（部署手册 UBT 路径与引擎验证修正）
+
+### 修复
+
+- **`docs/DEPLOYMENT.md` §2 步骤 5.3/5.5**：UE 4.26 的 UnrealBuildTool 路径并非固定
+  `Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.exe`（4.26 通常为
+  `Engine/Binaries/DotNET/UnrealBuildTool.exe`），改为用 `Get-ChildItem` 定位实际路径；
+  补充 `UE4Editor.exe` / `UE4Editor-Cmd.exe` 产物核对与 `Target is up to date` 判定说明。
+
+---
+
 ## V1.1.2 — 2026-12-31（部署手册命令可直接复制执行）
 
 ### 修复
