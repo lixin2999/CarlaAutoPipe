@@ -13,7 +13,10 @@ bool UCarlaVehicleBlueprintAssembler::SetSoftClassPathProperty(UObject* Object,
 	FProperty* Prop = Object->GetClass()->FindPropertyByName(PropName);
 	if (FSoftObjectProperty* Soft = CastField<FSoftObjectProperty>(Prop))
 	{
-		Soft->Set(Soft->ContainerPtrToValuePtr<void>(Object), Value.Clone());
+		// UE 4.26 FSoftObjectProperty 的存储体即 FSoftObjectPtr
+		FSoftObjectPtr* SoftValue = reinterpret_cast<FSoftObjectPtr*>(
+			Soft->ContainerPtrToValuePtr<void>(Object));
+		*SoftValue = FSoftObjectPtr(Value);
 		return true;
 	}
 	if (FClassProperty* ClassProp = CastField<FClassProperty>(Prop))
@@ -35,12 +38,12 @@ bool UCarlaVehicleBlueprintAssembler::SetNumericProperty(UObject* Object,
 	FProperty* Prop = Object->GetClass()->FindPropertyByName(PropName);
 	if (FFloatProperty* F = CastField<FFloatProperty>(Prop))
 	{
-		F->Set(F->ContainerPtrToValuePtr<void>(Object), Value);
+		F->SetPropertyValue(F->ContainerPtrToValuePtr<void>(Object), Value);
 		return true;
 	}
 	if (FDoubleProperty* D = CastField<FDoubleProperty>(Prop))
 	{
-		D->Set(D->ContainerPtrToValuePtr<void>(Object), Value);
+		D->SetPropertyValue(D->ContainerPtrToValuePtr<void>(Object), (double)Value);
 		return true;
 	}
 	return false;
@@ -52,7 +55,7 @@ bool UCarlaVehicleBlueprintAssembler::SetBoolProperty(UObject* Object,
 	FProperty* Prop = Object->GetClass()->FindPropertyByName(PropName);
 	if (FBoolProperty* B = CastField<FBoolProperty>(Prop))
 	{
-		B->Set(B->ContainerPtrToValuePtr<void>(Object), Value);
+		B->SetPropertyValue(B->ContainerPtrToValuePtr<void>(Object), Value);
 		return true;
 	}
 	return false;

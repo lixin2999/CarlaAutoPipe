@@ -13,6 +13,21 @@
 
 ---
 
+## V1.1.8 — 2026-12-31（插件编译第三轮修复：资产数据/软引用属性/头文件路径）
+
+### 修复
+
+- **`GoldenTemplateCopier.cpp`**：`FAssetData::GetName()` → `AssetName`；
+  `FSoftObjectPath::TryResolveObject()` → `TryLoad()`；软引用属性改写改为按 UE 4.26
+  存储布局操作 `FSoftObjectPtr`（去掉不存在的 `GetSoftObjectPath/Set/Clone`）；
+- **`VehicleBlueprintAssembler.cpp`**：软对象/软类属性写入改为 `FSoftObjectPtr` 存储赋值；
+  数值/布尔属性改用 `SetPropertyValue`；
+- **`VehicleFactoryRegistrar.cpp`**：`FStrProperty`/`FIntProperty` 改用 `SetPropertyValue`；
+- **`MapImporter.cpp`**：`Engine/EngineUtils.h` → `EngineUtils.h`；
+  `Streaming/StreamableManager.h` → `StreamableManager.h`。
+
+---
+
 ## V1.1.7 — 2026-12-31（插件编译第二轮修复：generated.h 位置、类名、FBX 导入 API）
 
 ### 修复

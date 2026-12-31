@@ -114,14 +114,14 @@ bool UCarlaVehicleFactoryRegistrar::EnqueueRegistration(
 	{
 		if (FStrProperty* P = CastField<FStrProperty>(ParamsStruct->FindPropertyByName(Name)))
 		{
-			P->SetPropertyValue_InContainer(Elem, V);
+			P->SetPropertyValue(P->ContainerPtrToValuePtr<void>(Elem), V);
 		}
 	};
 	auto SetInt = [&](const TCHAR* Name, int32 V)
 	{
 		if (FIntProperty* P = CastField<FIntProperty>(ParamsStruct->FindPropertyByName(Name)))
 		{
-			P->SetPropertyValue_InContainer(Elem, V);
+			P->SetPropertyValue(P->ContainerPtrToValuePtr<void>(Elem), V);
 		}
 	};
 

@@ -62,14 +62,14 @@ bool UCarlaGoldenTemplateCopier::DuplicateTemplate(const FString& TargetDir,
 		{
 			continue;
 		}
-		const FString SrcName = Data.GetName().ToString();
+		const FString SrcName = Data.AssetName.ToString();
 		UObject* Dst = AssetTools.DuplicateAsset(SrcName, TargetDir, Src);
 		if (!Dst)
 		{
 			UE_LOG(LogCarlaAssetImport, Error, TEXT("Duplicate failed for %s"), *SrcName);
 			return false;
 		}
-		OutSrcToDst.Add(Data.GetName(), Dst);
+		OutSrcToDst.Add(Data.AssetName, Dst);
 		TrackDirtyAsset(Dst);
 	}
 	return OutSrcToDst.Num() > 0;
@@ -93,7 +93,7 @@ int32 UCarlaGoldenTemplateCopier::ReplaceReferences(UObject* Asset,
 				const FSoftObjectPath Path(Value);
 				if (const FSoftObjectPath* New = ReplaceMap.Find(Path))
 				{
-					UObject* Resolved = New->TryResolveObject();
+					UObject* Resolved = New->TryLoad();
 					if (Resolved)
 					{
 						ObjProp->SetObjectPropertyValue(
@@ -105,12 +105,13 @@ int32 UCarlaGoldenTemplateCopier::ReplaceReferences(UObject* Asset,
 		}
 		else if (SoftProp)
 		{
-			const FSoftObjectPath Value = SoftProp->GetSoftObjectPath(
+			// UE 4.26 FSoftObjectProperty 的存储体即 FSoftObjectPtr
+			FSoftObjectPtr* SoftValue = reinterpret_cast<FSoftObjectPtr*>(
 				SoftProp->ContainerPtrToValuePtr<void>(Asset));
+			const FSoftObjectPath Value = SoftValue->ToSoftObjectPath();
 			if (const FSoftObjectPath* New = ReplaceMap.Find(Value))
 			{
-				SoftProp->Set(
-					SoftProp->ContainerPtrToValuePtr<void>(Asset), New->Clone());
+				*SoftValue = FSoftObjectPtr(*New);
 				++Replaced;
 			}
 		}
