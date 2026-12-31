@@ -12,7 +12,6 @@
 #include "UObject/UnrealType.h"
 #include "UObject/Package.h"
 #include "FileHelpers.h"
-#include "EditorLoadingAndSavingUtils.h"
 
 TArray<UCarlaVehicleFactoryRegistrar::FPendingRegistration>&
 UCarlaVehicleFactoryRegistrar::GetQueue()
@@ -206,8 +205,12 @@ int32 UCarlaVehicleFactoryRegistrar::FlushPendingRegistrations(bool bDryRun)
 	FactoryBP->MarkPackageDirty();
 
 	// VehicleFactory 必须最后保存，确保所有依赖资产已先落盘
-	TArray<UPackage*> Pkgs = { FactoryBP->GetPackage() };
-	const bool bSaved = UEditorLoadingAndSavingUtils::SavePackages(Pkgs);
+	const bool bSaved = FEditorFileUtils::SaveDirtyPackages(
+		false,  // bPromptUserToSave
+		false,  // bSaveMapPackages
+		true,   // bSaveContentPackages
+		true,   // bFastSave
+		false); // bNotifyNoPackagesSaved
 	if (!bSaved)
 	{
 		UE_LOG(LogCarlaAssetImport, Error, TEXT("Flush: save VehicleFactory package failed"));

@@ -20,7 +20,6 @@
 #include "HAL/PlatformProcess.h"
 #include "NavigationSystem.h"
 #include "FileHelpers.h"
-#include "EditorLoadingAndSavingUtils.h"
 #include "Misc/Paths.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
@@ -317,8 +316,12 @@ bool UCarlaMapImporter::RegisterLevel(const FCarlaMapManifest& Manifest)
 		return false;
 	}
 	// 保存关卡包：使其出现在 /Game/Carla/Maps 下，world.load_map 可直接加载
-	TArray<UPackage*> Pkgs = { World->GetPackage() };
-	const bool bSaved = UEditorLoadingAndSavingUtils::SavePackages(Pkgs);
+	const bool bSaved = FEditorFileUtils::SaveDirtyPackages(
+		false,  // bPromptUserToSave
+		true,   // bSaveMapPackages
+		true,   // bSaveContentPackages
+		true,   // bFastSave
+		false); // bNotifyNoPackagesSaved
 	if (!bSaved)
 	{
 		LogIssue(TEXT("ERROR"), TEXT("MAP_LEVEL_SAVE_FAIL"),

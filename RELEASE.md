@@ -13,6 +13,16 @@
 
 ---
 
+## V1.1.11 — 2026-12-31（插件编译第六轮修复：保存接口改用 FEditorFileUtils::SaveDirtyPackages）
+
+### 修复
+
+- **`MapImporter.cpp` / `VehicleFactoryRegistrar.cpp`**：移除不存在的
+  `EditorLoadingAndSavingUtils.h` 与 `UEditorLoadingAndSavingUtils::SavePackages`，
+  改用已验证可编译的 `FEditorFileUtils::SaveDirtyPackages(false, bMap, true, true, false)`。
+
+---
+
 ## V1.1.10 — 2026-12-31（插件编译第五轮修复：物理资产/地图导入/工厂注册 UE 4.26 API）
 
 ### 修复
