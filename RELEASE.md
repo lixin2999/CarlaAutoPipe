@@ -13,6 +13,17 @@
 
 ---
 
+## V1.1.17 — 2026-12-31（插件模板指纹读文件改用 FFileHelper::LoadFileToArray，修复文件摘要恒为空哈希）
+
+### 修复
+
+- **`TemplateHashGuard.cpp`**：诊断跟踪显示引擎侧每个文件的 SHA-256 恒为 `e3b0c442...`
+  （空输入摘要），根因是 `FileSha256` 手动 `IFileHandle::Read` 在 Commandlet 环境下读不到字节；
+  改用 `FFileHelper::LoadFileToArray` 整文件读取后再计算摘要，并在 `TPL_HASH_TRACE`
+  中追加每个文件的 `bytes=<读取字节数>` 便于核对。
+
+---
+
 ## V1.1.16 — 2026-12-31（模板指纹 C++ 侧去根前缀归一化 + 逐文件诊断跟踪；修正 §6 插件 DLL 路径）
 
 ### 修复

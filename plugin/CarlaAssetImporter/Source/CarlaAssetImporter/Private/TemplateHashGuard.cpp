@@ -3,6 +3,7 @@
 
 #include "CarlaAssetImporter.h"
 #include "HAL/PlatformFilemanager.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 // ===========================================================================
@@ -146,29 +147,19 @@ namespace
 		return false;
 	}
 
-	bool FileSha256(const FString& AbsPath, FCarlaSha256& Inout)
+	bool FileSha256(const FString& AbsPath, FCarlaSha256& Inout, int64& OutBytes)
 	{
-		// 分块流式读取，避免大文件整体载入
-		TUniquePtr<IFileHandle> Handle(FPlatformFileManager::Get().GetPlatformFile().OpenRead(*AbsPath));
-		if (!Handle)
+		// 使用引擎标准文件读取（手动 IFileHandle::Read 在 Commandlet 环境下曾出现读到 0 字节）
+		TArray<uint8> Content;
+		if (!FFileHelper::LoadFileToArray(Content, *AbsPath))
 		{
 			return false;
 		}
-		constexpr int64 ChunkSize = 1024 * 1024;
-		TArray<uint8> Chunk;
-		Chunk.SetNumUninitialized(ChunkSize);
-		int64 ReadTotal = 0;
-		int32 Read = 0;
-		do
+		OutBytes = Content.Num();
+		if (Content.Num() > 0)
 		{
-			Read = Handle->Read(Chunk.GetData(), ChunkSize);
-			if (Read > 0)
-			{
-				// 单文件摘要独立计算：先算文件摘要再并入目录累加器
-				Inout.Update(Chunk.GetData(), Read);
-				ReadTotal += Read;
-			}
-		} while (Read > 0);
+			Inout.Update(Content.GetData(), Content.Num());
+		}
 		return true;
 	}
 }
@@ -243,7 +234,8 @@ bool FCarlaTemplateHashGuard::ComputeDirectoryDigest(const FString& DirPath, FSt
 	{
 		// 1) 计算文件级 SHA-256
 		FCarlaSha256 FileHasher;
-		if (!FileSha256(AbsByRel[Rel], FileHasher))
+		int64 NumBytes = 0;
+		if (!FileSha256(AbsByRel[Rel], FileHasher, NumBytes))
 		{
 			UE_LOG(LogCarlaAssetImport, Error, TEXT("Template file unreadable: %s"), *AbsByRel[Rel]);
 			return false;
@@ -261,7 +253,7 @@ bool FCarlaTemplateHashGuard::ComputeDirectoryDigest(const FString& DirPath, FSt
 		{
 			FileHex += FString::Printf(TEXT("%02x"), B);
 		}
-		Trace += FString::Printf(TEXT("%s|%s\n"), *Rel, *FileHex);
+		Trace += FString::Printf(TEXT("%s|%s|bytes=%d\n"), *Rel, *FileHex, (int32)NumBytes);
 	}
 	OutHex64 = Acc.FinalHex();
 	LastDigestTrace = Trace + FString::Printf(TEXT("actual=%s"), *OutHex64);
