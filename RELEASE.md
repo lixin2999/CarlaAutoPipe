@@ -13,6 +13,27 @@
 
 ---
 
+## V1.1.6 — 2026-12-31（插件 C++ 首次真实编译错误修复：UHT/JSON/C++14/头文件冲突）
+
+### 修复
+
+- **`AssetManifest.h`**：补齐 `#include "AssetManifest.generated.h"`，修复
+  `GENERATED_BODY()` 未定义导致的 C4430 / `StaticStruct` 缺失；
+- **`AssetManifest.cpp`**：改用 `Misc/FileHelper.h`；`ReadJsonFile` 输出改为
+  `TSharedPtr<FJsonObject>` 并修正 `FJsonSerializer::Deserialize` 调用；移除 C++17
+  if-init 语法（UE 4.26 默认 C++14）改为 C++14 写法；数值/颜色显式窄化转换；
+- **FBX 导入器文件改名**：`FbxImporter.h/.cpp` → `CarlaFbxImporter.h/.cpp`，避免与引擎
+  `UnrealEd/Public/FbxImporter.h`（含 `fbxsdk.h`）冲突；`UFbxFactory::ImportObject`
+  改为 7 参标准签名；Build.cs 增加 `AssetRegistry` 模块依赖；
+- **`MapImporter.cpp`**：补齐 `Editor.h`/`EngineUtils.h`/`AssetManager.h`/`UnrealType.h`
+  等头文件，`UWorldSettings` 修正为 `AWorldSettings`；
+- **`VehicleBlueprintAssembler.cpp` / `VehicleFactoryRegistrar.cpp`**：移除 C++17
+  if-init；`CompileBlueprint` 改为按 `BP->Status == BS_Error` 判失败；
+  `VehiclePhysicsBuilder.cpp` 改用 `FReferenceSkeleton::FindBoneIndex`；
+  `GoldenTemplateCopier.cpp` 关闭保存弹窗（`bPromptUserToSave=false`）。
+
+---
+
 ## V1.1.5 — 2026-12-31（插件 Build.cs 移除 FBXImporter 模块依赖并修正 FBX 头文件）
 
 ### 修复

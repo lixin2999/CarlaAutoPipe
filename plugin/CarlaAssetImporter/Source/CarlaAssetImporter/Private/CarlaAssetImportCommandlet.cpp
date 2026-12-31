@@ -4,7 +4,7 @@
 #include "CarlaAssetImporter.h"
 #include "AssetManifest.h"
 #include "TemplateHashGuard.h"
-#include "FbxImporter.h"
+#include "CarlaFbxImporter.h"
 #include "GoldenTemplateCopier.h"
 #include "VehiclePhysicsBuilder.h"
 #include "VehicleBlueprintAssembler.h"

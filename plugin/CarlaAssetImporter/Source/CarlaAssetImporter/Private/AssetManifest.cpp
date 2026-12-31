@@ -5,11 +5,12 @@
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
-#include "FileHelpers.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 namespace
 {
-	bool ReadJsonFile(const FString& Path, TSharedRef<FJsonObject>& OutObj, FString& OutError)
+	bool ReadJsonFile(const FString& Path, TSharedPtr<FJsonObject>& OutObj, FString& OutError)
 	{
 		FString Raw;
 		if (!FFileHelper::LoadFileToString(Raw, *Path))
@@ -18,7 +19,7 @@ namespace
 			return false;
 		}
 		TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Raw);
-		if (!FJsonSerializer::Deserialize(Reader, OutObj) || OutObj.IsNull())
+		if (!FJsonSerializer::Deserialize(Reader, OutObj) || !OutObj.IsValid())
 		{
 			OutError = FString::Printf(TEXT("Manifest JSON parse error: %s"), *Path);
 			return false;
@@ -65,7 +66,7 @@ namespace
 bool FCarlaAssetManifestLoader::LoadVehicle(const FString& Path,
 	FCarlaVehicleManifest& Out, FString& OutError)
 {
-	TSharedRef<FJsonObject> Root;
+	TSharedPtr<FJsonObject> Root;
 	if (!ReadJsonFile(Path, Root, OutError))
 	{
 		return false;
@@ -86,7 +87,7 @@ bool FCarlaAssetManifestLoader::LoadVehicle(const FString& Path,
 			*Out.TargetCarla);
 		return false;
 	}
-	if (!CheckIdentity(V.ToSharedRef(), OutError))
+	if (!CheckIdentity(V, OutError))
 	{
 		return false;
 	}
@@ -100,7 +101,8 @@ bool FCarlaAssetManifestLoader::LoadVehicle(const FString& Path,
 	if (V->TryGetNumberField(TEXT("generation"), Dbl)) { Out.Generation = FMath::Clamp((int32)Dbl, 1, 3); }
 	if (V->TryGetNumberField(TEXT("wheels"), Dbl)) { Out.Wheels = (int32)Dbl; }
 
-	if (const TSharedPtr<FJsonObject>* MeshObj = nullptr; V->TryGetObjectField(TEXT("mesh"), MeshObj))
+	const TSharedPtr<FJsonObject>* MeshObj = nullptr;
+	if (V->TryGetObjectField(TEXT("mesh"), MeshObj))
 	{
 		(*MeshObj)->TryGetStringField(TEXT("unit"), Out.Mesh.Unit);
 		(*MeshObj)->TryGetStringField(TEXT("forward_axis"), Out.Mesh.ForwardAxis);
@@ -115,7 +117,8 @@ bool FCarlaAssetManifestLoader::LoadVehicle(const FString& Path,
 		return false;
 	}
 
-	if (const TSharedPtr<FJsonObject>* Ph = nullptr; V->TryGetObjectField(TEXT("physics_asset"), Ph))
+	const TSharedPtr<FJsonObject>* Ph = nullptr;
+	if (V->TryGetObjectField(TEXT("physics_asset"), Ph))
 	{
 		(*Ph)->TryGetStringField(TEXT("body_type"), Out.Physics.BodyType);
 		(*Ph)->TryGetStringField(TEXT("wheel_primitive"), Out.Physics.WheelPrimitive);
@@ -123,18 +126,19 @@ bool FCarlaAssetManifestLoader::LoadVehicle(const FString& Path,
 		(*Ph)->TryGetBoolField(TEXT("generate_hit_events"), Out.Physics.bGenerateHitEvents);
 		if ((*Ph)->TryGetNumberField(TEXT("shape_radius_m"), Dbl)) { Out.Physics.ShapeRadiusM = (float)Dbl; }
 		if ((*Ph)->TryGetNumberField(TEXT("mass_kg"), Dbl)) { Out.Physics.MassKg = (float)Dbl; }
-		if (const TSharedPtr<FJsonObject>* Com = nullptr; (*Ph)->TryGetObjectField(TEXT("center_of_mass"), Com))
+		const TSharedPtr<FJsonObject>* Com = nullptr;
+		if ((*Ph)->TryGetObjectField(TEXT("center_of_mass"), Com))
 		{
 			double X = 0, Y = 0, Z = 0;
 			(*Com)->TryGetNumberField(TEXT("x"), X);
 			(*Com)->TryGetNumberField(TEXT("y"), Y);
 			(*Com)->TryGetNumberField(TEXT("z"), Z);
-			Out.Physics.CenterOfMass = FVector(X, Y, Z) * 100.0; // m -> cm
+			Out.Physics.CenterOfMass = FVector((float)X, (float)Y, (float)Z) * 100.0f; // m -> cm
 		}
 	}
 
-	if (const TArray<TSharedPtr<FJsonValue>>* Colors = nullptr;
-		V->TryGetArrayField(TEXT("colors"), Colors))
+	const TArray<TSharedPtr<FJsonValue>>* Colors = nullptr;
+	if (V->TryGetArrayField(TEXT("colors"), Colors))
 	{
 		for (const TSharedPtr<FJsonValue>& C : *Colors)
 		{
@@ -146,12 +150,14 @@ bool FCarlaAssetManifestLoader::LoadVehicle(const FString& Path,
 				CO->TryGetNumberField(TEXT("g"), G);
 				CO->TryGetNumberField(TEXT("b"), B);
 				CO->TryGetNumberField(TEXT("a"), A);
-				Out.Colors.Add(FLinearColor(R / 255.0, G / 255.0, B / 255.0, A / 255.0));
+				Out.Colors.Add(FLinearColor((float)(R / 255.0), (float)(G / 255.0),
+					(float)(B / 255.0), (float)(A / 255.0)));
 			}
 		}
 	}
 
-	if (const TSharedPtr<FJsonObject>* Reg = nullptr; Root->TryGetObjectField(TEXT("registration"), Reg))
+	const TSharedPtr<FJsonObject>* Reg = nullptr;
+	if (Root->TryGetObjectField(TEXT("registration"), Reg))
 	{
 		(*Reg)->TryGetStringField(TEXT("vehicle_factory_path"), Out.Registration.VehicleFactoryPath);
 		(*Reg)->TryGetStringField(TEXT("blueprint_parent"), Out.Registration.BlueprintParent);
@@ -179,7 +185,7 @@ bool FCarlaAssetManifestLoader::LoadVehicle(const FString& Path,
 bool FCarlaAssetManifestLoader::LoadMap(const FString& Path,
 	FCarlaMapManifest& Out, FString& OutError)
 {
-	TSharedRef<FJsonObject> Root;
+	TSharedPtr<FJsonObject> Root;
 	if (!ReadJsonFile(Path, Root, OutError))
 	{
 		return false;
@@ -213,7 +219,8 @@ bool FCarlaAssetManifestLoader::LoadMap(const FString& Path,
 			*Out.XodrPath, *Out.TerrainFbxPath);
 		return false;
 	}
-	if (const TSharedPtr<FJsonObject>* Nav = nullptr; M->TryGetObjectField(TEXT("navmesh_settings"), Nav))
+	const TSharedPtr<FJsonObject>* Nav = nullptr;
+	if (M->TryGetObjectField(TEXT("navmesh_settings"), Nav))
 	{
 		(*Nav)->TryGetBoolField(TEXT("enable_vehicle_nav"), Out.bEnableVehicleNav);
 		(*Nav)->TryGetBoolField(TEXT("enable_pedestrian_nav"), Out.bEnablePedestrianNav);

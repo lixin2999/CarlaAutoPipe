@@ -201,7 +201,7 @@ bool UCarlaGoldenTemplateCopier::SaveGeneratedAssets()
 		return true;
 	}
 	const bool bSaved = FEditorFileUtils::SaveDirtyPackages(
-		true,   // bPromptUserToSave=false 语义（Commandlet 无交互）
+		false,  // bPromptUserToSave（Commandlet 无交互，禁止弹窗）
 		true,   // bSaveMapPackages
 		false,  // bSaveContentBrowserPackages
 		true,   // bFastSave（跳过无关脏包）

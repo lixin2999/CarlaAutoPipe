@@ -99,10 +99,11 @@ bool UCarlaVehicleBlueprintAssembler::ApplyManifest(UBlueprint* BP,
 		SetSoftClassPathProperty(CDO, TEXT("Mesh"), FSoftObjectPath(NewMesh));
 		SetSoftClassPathProperty(CDO, TEXT("PhysicsAsset"), FSoftObjectPath(NewPhysics));
 		SetNumericProperty(CDO, TEXT("Mass"), Manifest.Physics.MassKg);
-		if (FProperty* ComProp = CDO->GetClass()->FindPropertyByName(TEXT("CenterOfMass")))
+		FProperty* ComProp = CDO->GetClass()->FindPropertyByName(TEXT("CenterOfMass"));
+		if (ComProp)
 		{
-			if (FStructProperty* Struct = CastField<FStructProperty>(ComProp);
-				Struct && Struct->Struct == TBaseStructure<FVector>::Get())
+			FStructProperty* Struct = CastField<FStructProperty>(ComProp);
+			if (Struct && Struct->Struct == TBaseStructure<FVector>::Get())
 			{
 				FVector* Com = Struct->ContainerPtrToValuePtr<FVector>(CDO);
 				*Com = Manifest.Physics.CenterOfMass;   // 已转厘米

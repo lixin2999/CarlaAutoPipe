@@ -131,24 +131,16 @@ bool UCarlaVehicleFactoryRegistrar::EnqueueRegistration(
 	SetInt(TEXT("NumberOfWheels"), Manifest.Wheels);
 	SetStr(TEXT("BaseType"), Manifest.BaseType);
 
-	// Class 字段：TSoftClassPtr —— 以 BP_<Model>_C 软对象路径写入
-	if (FProperty* ClassProp = ParamsStruct->FindPropertyByName(TEXT("Class")))
+	// Class 字段：TSoftClassPtr / TSubclassOf —— 由 FObjectPropertyBase 统一写入
+	FProperty* ClassProp = ParamsStruct->FindPropertyByName(TEXT("Class"));
+	if (ClassProp)
 	{
-		const FString ClassPath = VehicleBP->GeneratedClass->GetPathName(); // 形如 .../BP_Su7.BP_Su7_C
 		if (FObjectPropertyBase* Obj = CastField<FObjectPropertyBase>(ClassProp))
 		{
-			// 硬引用 TSubclassOf：直接写入已加载类
+			// 硬引用 TSubclassOf 与软引用 TSoftClassPtr 均继承 FObjectPropertyBase，
+			// 由其虚函数 SetObjectPropertyValue 按属性类型正确写入
 			Obj->SetObjectPropertyValue(
 				Obj->ContainerPtrToValuePtr<void>(Elem), VehicleBP->GeneratedClass);
-		}
-		else if (FStructProperty* SoftStruct = CastField<FStructProperty>(ClassProp);
-			SoftStruct && SoftStruct->Struct->GetFName() == NAME_SoftObjectPtr)
-		{
-			// 软引用 TSoftClassPtr：构造 FSoftObjectPtr 写入
-			using FSoftObjectPtrType = TSoftObjectPtr<UObject>;
-			FSoftObjectPtrType* Soft =
-				SoftStruct->ContainerPtrToValuePtr<FSoftObjectPtrType>(Elem);
-			*Soft = FSoftObjectPtrType(FSoftObjectPath(ClassPath));
 		}
 	}
 
@@ -203,7 +195,8 @@ int32 UCarlaVehicleFactoryRegistrar::FlushPendingRegistrations(bool bDryRun)
 		return Failures;
 	}
 
-	if (!FKismetEditorUtilities::CompileBlueprint(FactoryBP))
+	FKismetEditorUtilities::CompileBlueprint(FactoryBP);
+	if (FactoryBP->Status == BS_Error)
 	{
 		// 只改 CDO 不编译会导致运行时失效 —— 编译失败直接报错
 		UE_LOG(LogCarlaAssetImport, Error, TEXT("Flush: CompileBlueprint FAILED for VehicleFactory"));

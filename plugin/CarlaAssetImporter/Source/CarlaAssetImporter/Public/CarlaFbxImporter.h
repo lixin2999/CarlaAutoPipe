@@ -9,6 +9,7 @@ class USkeletalMesh;
 /**
  * 固化参数 FBX 导入器（L2 引擎导入层，V1.2 §3.2）。
  * 导入参数全部常量化，消除「导入参数不统一」根因。
+ * 注：文件名避免与引擎 UnrealEd/Public/FbxImporter.h 冲突。
  */
 class UCarlaFbxImporter
 {

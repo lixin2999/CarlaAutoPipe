@@ -6,19 +6,26 @@
 #include "MapImporter.h"
 
 #include "CarlaAssetImporter.h"
-#include "FbxImporter.h"
+#include "CarlaFbxImporter.h"
 #include "TemplateHashGuard.h"
+#include "Editor.h"
+#include "Engine/AssetManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineUtils.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/WorldSettings.h"
+#include "Components/PrimitiveComponent.h"
 #include "Streaming/StreamableManager.h"
 #include "NavigationSystem.h"
 #include "FileHelpers.h"
 #include "Misc/Paths.h"
 #include "UObject/Package.h"
+#include "UObject/UObjectIterator.h"
+#include "UObject/UnrealType.h"
 
 void UCarlaMapImporter::LogIssue(const TCHAR* Level, const FString& Code,
 	const FString& Msg, const FString& Suggestion)
@@ -226,7 +233,7 @@ void UCarlaMapImporter::ApplyAgentProfile(UWorld* World, float RadiusCM, float H
 {
 	// NavigationSystemConfig.SupportedAgents 内每项（FSupportedAgent 系列结构）
 	// 含 AgentRadius / AgentHeight / AgentMaxStepHeight，统一反射按名写入。
-	UWorldSettings* Settings = World ? World->GetWorldSettings() : nullptr;
+	AWorldSettings* Settings = World ? World->GetWorldSettings() : nullptr;
 	if (!Settings)
 	{
 		return;

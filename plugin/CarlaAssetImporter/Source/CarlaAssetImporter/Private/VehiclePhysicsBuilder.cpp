@@ -51,16 +51,8 @@ UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 
 	// 2. 车身：SingleConvexHull 单凸包（Manifest.body_type 已锁死枚举）
 	{
-		FBoneIndexType BaseIdx = INDEX_NONE;
-		const TArray<FBoneIndexType>& RefBones = Mesh->GetRefSkeleton();
-		for (int32 i = 0; i < RefBones.Num(); ++i)
-		{
-			if (Mesh->GetRefSkeleton().GetBoneName(i) == TEXT("Vehicle_Base"))
-			{
-				BaseIdx = i;
-				break;
-			}
-		}
+		const FReferenceSkeleton& RefSkeleton = Mesh->GetRefSkeleton();
+		const FBoneIndexType BaseIdx = (FBoneIndexType)RefSkeleton.FindBoneIndex(FName(TEXT("Vehicle_Base")));
 		// ★骨骼索引缺失必须失败：INDEX_NONE 会产生未绑定骨骼的碰撞体，导致
 		// “模型可见但无法驾驶/转向失效”，且后续配对校验无法感知。失败前释放
 		// RF_Standalone 资产避免常驻内存（V1.4 §4.3 内存安全）。
@@ -96,15 +88,8 @@ UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 	const float WheelRadiusCM = Manifest.Physics.ShapeRadiusM * 100.0f;
 	for (const TCHAR* Bone : WheelBones)
 	{
-		FBoneIndexType BoneIdx = INDEX_NONE;
-		for (int32 i = 0; i < Mesh->GetRefSkeleton().Num(); ++i)
-		{
-			if (Mesh->GetRefSkeleton().GetBoneName(i) == Bone)
-			{
-				BoneIdx = i;
-				break;
-			}
-		}
+		const FReferenceSkeleton& RefSkeleton = Mesh->GetRefSkeleton();
+		const FBoneIndexType BoneIdx = (FBoneIndexType)RefSkeleton.FindBoneIndex(FName(Bone));
 		if (BoneIdx == INDEX_NONE)   // ★同上：车轮骨骼缺失即失败，不静默 INDEX_NONE
 		{
 			UE_LOG(LogCarlaAssetImport, Error,

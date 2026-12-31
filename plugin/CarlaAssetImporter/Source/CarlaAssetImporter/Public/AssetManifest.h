@@ -97,3 +97,5 @@ public:
 	/** 加载并校验地图 Manifest。 */
 	static bool LoadMap(const FString& Path, FCarlaMapManifest& Out, FString& OutError);
 };
+
+#include "AssetManifest.generated.h"

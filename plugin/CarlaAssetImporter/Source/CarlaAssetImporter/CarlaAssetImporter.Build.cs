@@ -13,6 +13,7 @@ public class CarlaAssetImporter : ModuleRules
 			"CoreUObject",
 			"Engine",
 			"UnrealEd",        // UEditorEngine / 资产工厂 / FKismetEditorUtilities
+			"AssetRegistry",   // FAssetRegistryModule::AssetCreated
 			"AssetTools",      // IAssetTools::DuplicateAssets
 			"KismetCompiler",  // 蓝图编译
 			"Json",

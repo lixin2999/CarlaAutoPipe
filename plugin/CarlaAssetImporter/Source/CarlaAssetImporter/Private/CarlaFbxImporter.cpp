@@ -3,7 +3,8 @@
 // 移植说明：本文件基于 UE 4.26 内置 UnrealEd 模块的 UFbxFactory / UFbxImportUI
 // 公开 API 编写；部署时请对照目标引擎安装目录的 FbxFactory.h / FbxImportUI.h
 // 确认成员名与重载（见 docs/DEPLOYMENT.md 验证清单）。
-#include "FbxImporter.h"
+// 注：本文件/头文件名避免与引擎 UnrealEd/Public/FbxImporter.h 冲突。
+#include "CarlaFbxImporter.h"
 
 #include "CarlaAssetImporter.h"
 #include "AssetRegistryModule.h"
@@ -18,49 +19,27 @@
 
 namespace
 {
-	// ★固化导入参数常量（禁止外部修改，保证跨环境一致性）
-	namespace FixedParams
-	{
-		constexpr bool  bImportMesh = true;
-		constexpr bool  bImportAnimation = false;   // CARLA 程序化动画，无动画序列
-		constexpr bool  bImportMaterials = true;
-		constexpr bool  bImportTextures = true;
-		constexpr float UniformScale = 1.0f;         // 厘米制已在 L1 拦截
-		constexpr bool  bAutoComputeLod = false;     // LOD 由资产侧提供
-		constexpr bool  bConvertScene = false;
-		constexpr bool  bForceFrontXAxis = true;     // 车头 +X
-		constexpr bool  bVertexColorImportOption = false;
-		constexpr bool  bGenerateLightmapUVs = true;
-		constexpr bool  bAutoComputeCollision = true;
-	}
-
 	/** 通过官方 UFbxFactory 执行导入（必须在 UE 进程内，红线 §1.3）。 */
 	UObject* RunFbxFactory(const FString& FilePath, UPackage* Package,
 		const FString& AssetName, bool bAsSkeletal)
 	{
-		UFbxFactory* FbxFactory = NewObject<UFbxFactory>(UFbxFactory::StaticClass());
+		UFbxFactory* FbxFactory = NewObject<UFbxFactory>(GetTransientPackage());
 		FbxFactory->AddToRoot();
 
 		UFbxImportUI* ImportUI = NewObject<UFbxImportUI>(FbxFactory);
 		FbxFactory->ImportUI = ImportUI;
 
 		ImportUI->MeshTypeToImport = bAsSkeletal ? FBXIT_SkeletalMesh : FBXIT_StaticMesh;
-		ImportUI->bImportMesh = FixedParams::bImportMesh;
-		ImportUI->bImportAnimations = FixedParams::bImportAnimation;
-		ImportUI->bImportMaterials = FixedParams::bImportMaterials;
-		ImportUI->bImportTextures = FixedParams::bImportTextures;
-		ImportUI->UniformScale = FixedParams::UniformScale;
-		ImportUI->bConvertScene = FixedParams::bConvertScene;
-		ImportUI->bForceFrontXAxis = FixedParams::bForceFrontXAxis;
-		ImportUI->bGenerateLightmapUVs = FixedParams::bGenerateLightmapUVs;
+		ImportUI->bImportMesh = true;
+		ImportUI->bImportAnimations = false;   // CARLA 程序化动画，无动画序列
+		ImportUI->bImportMaterials = true;
+		ImportUI->bImportTextures = true;
 		ImportUI->bAutomatedImportShouldResetToDefaultSettings = true;
-		ImportUI->RenameActors = true;
-		ImportUI->ReplacePrevious = true;
 
 		const FName SafeName(*AssetName);   // 资产名不含路径（由 BuildAssetLocation 保证）
+		UClass* TargetClass = bAsSkeletal ? USkeletalMesh::StaticClass() : UStaticMesh::StaticClass();
 		UObject* Result = FbxFactory->ImportObject(
-			bAsSkeletal ? USkeletalMesh::StaticClass() : UStaticMesh::StaticClass(),
-			Package, SafeName, RF_Standalone, FilePath, nullptr, ImportUI);
+			TargetClass, Package, SafeName, RF_Standalone, FilePath, nullptr, false);
 
 		FbxFactory->RemoveFromRoot();
 		return Result;
