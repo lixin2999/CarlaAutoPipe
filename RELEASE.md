@@ -13,6 +13,16 @@
 
 ---
 
+## V1.1.12 — 2026-12-31（插件编译第七轮修复：FScriptArrayHelper::AddValues 签名、移除 SkeletalBodySetup.h）
+
+### 修复
+
+- **`VehicleFactoryRegistrar.cpp`**：`FScriptArrayHelper::AddValues(1)` 单参调用（4.26 无 bool 参数）；
+- **`VehiclePhysicsBuilder.cpp`**：移除不存在的 `PhysicsEngine/SkeletalBodySetup.h`
+  （`USkeletalBodySetup` 声明在 `PhysicsEngine/BodySetup.h` 中，已包含）。
+
+---
+
 ## V1.1.11 — 2026-12-31（插件编译第六轮修复：保存接口改用 FEditorFileUtils::SaveDirtyPackages）
 
 ### 修复

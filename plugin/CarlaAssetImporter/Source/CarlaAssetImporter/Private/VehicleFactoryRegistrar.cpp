@@ -107,7 +107,7 @@ bool UCarlaVehicleFactoryRegistrar::EnqueueRegistration(
 	}
 
 	// 4. 数组新增元素并赋值（延迟编译：此处不触发 CompileBlueprint）
-	const int32 NewIndex = ArrayHelper.AddValues(1, true);
+	const int32 NewIndex = ArrayHelper.AddValues(1);
 	uint8* Elem = ArrayHelper.GetRawPtr(NewIndex);
 
 	auto SetStr = [&](const TCHAR* Name, const FString& V)
@@ -152,7 +152,7 @@ bool UCarlaVehicleFactoryRegistrar::EnqueueRegistration(
 			ColorsProp->ContainerPtrToValuePtr<void>(Elem));
 		for (int32 c = 0; c < Manifest.Colors.Num(); ++c)
 		{
-			const int32 Idx = ColorsArray.AddValues(1, true);
+			const int32 Idx = ColorsArray.AddValues(1);
 			if (FStructProperty* LinearColor =
 				CastField<FStructProperty>(ColorsProp->Inner))
 			{
