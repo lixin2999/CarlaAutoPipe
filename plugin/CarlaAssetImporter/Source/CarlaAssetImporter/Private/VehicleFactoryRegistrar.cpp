@@ -12,6 +12,7 @@
 #include "UObject/UnrealType.h"
 #include "UObject/Package.h"
 #include "FileHelpers.h"
+#include "EditorLoadingAndSavingUtils.h"
 
 TArray<UCarlaVehicleFactoryRegistrar::FPendingRegistration>&
 UCarlaVehicleFactoryRegistrar::GetQueue()
@@ -107,7 +108,7 @@ bool UCarlaVehicleFactoryRegistrar::EnqueueRegistration(
 	}
 
 	// 4. 数组新增元素并赋值（延迟编译：此处不触发 CompileBlueprint）
-	const int32 NewIndex = ArrayHelper.AddZeroed();
+	const int32 NewIndex = ArrayHelper.AddValues(1, true);
 	uint8* Elem = ArrayHelper.GetRawPtr(NewIndex);
 
 	auto SetStr = [&](const TCHAR* Name, const FString& V)
@@ -152,11 +153,11 @@ bool UCarlaVehicleFactoryRegistrar::EnqueueRegistration(
 			ColorsProp->ContainerPtrToValuePtr<void>(Elem));
 		for (int32 c = 0; c < Manifest.Colors.Num(); ++c)
 		{
-			const int32 Idx = ColorsArray.AddZeroed();
+			const int32 Idx = ColorsArray.AddValues(1, true);
 			if (FStructProperty* LinearColor =
 				CastField<FStructProperty>(ColorsProp->Inner))
 			{
-				*ColorsArray.GetPtr<FLinearColor>(Idx) = Manifest.Colors[c];
+				*reinterpret_cast<FLinearColor*>(ColorsArray.GetRawPtr(Idx)) = Manifest.Colors[c];
 			}
 		}
 	}
@@ -206,7 +207,7 @@ int32 UCarlaVehicleFactoryRegistrar::FlushPendingRegistrations(bool bDryRun)
 
 	// VehicleFactory 必须最后保存，确保所有依赖资产已先落盘
 	TArray<UPackage*> Pkgs = { FactoryBP->GetPackage() };
-	const bool bSaved = FEditorFileUtils::SavePackages(Pkgs, /*bPromptToSave=*/false);
+	const bool bSaved = UEditorLoadingAndSavingUtils::SavePackages(Pkgs);
 	if (!bSaved)
 	{
 		UE_LOG(LogCarlaAssetImport, Error, TEXT("Flush: save VehicleFactory package failed"));

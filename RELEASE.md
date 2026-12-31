@@ -13,6 +13,26 @@
 
 ---
 
+## V1.1.10 — 2026-12-31（插件编译第五轮修复：物理资产/地图导入/工厂注册 UE 4.26 API）
+
+### 修复
+
+- **`VehiclePhysicsBuilder.cpp`**（按 UE 4.26 物理资产模型重写）：`USkeletalBodySetup`
+  + `Phys->SkeletalBodySetups.Add(...)`（去掉不存在的 `AddBodySetup`/`FPhysicalBonePair`/
+  `AnalysisFilter`/`PhysicalAnimationData`）；`FKConvexElem`/`FSphereElem` 值类型
+  （去掉不存在的 `UConvexElem`/`USphereElem`）；`Mesh->Skeleton`/`Mesh->RefSkeleton`；
+  `MarkPendingKill()` 替代 `MarkAsGarbage()`；车轮骨骼数组改为指针数组；`bGenerateHitEvents`
+  以反射写入；
+- **`MapImporter.cpp`**：`GetStaticMaterials()` → `StaticMaterials`；物理就绪检查改为
+  `IsCollisionEnabled() && !BodyInstance.IsValidBodyInstance()`；`NavSys->Build()` 按 void
+  处理；`FEditorFileUtils::SavePackages` → `UEditorLoadingAndSavingUtils::SavePackages`；
+- **`VehicleBlueprintAssembler.cpp`**：`TryResolveClass()` → `Cast<UClass>(TryLoad())`；
+  `GetSkeleton()` → `Skeleton`；
+- **`VehicleFactoryRegistrar.cpp`**：`FScriptArrayHelper::AddZeroed/GetPtr` →
+  `AddValues(1, true)` / `GetRawPtr` + `reinterpret_cast`；`SavePackages` 同步替换。
+
+---
+
 ## V1.1.9 — 2026-12-31（插件编译第四轮修复：移除 StreamableManager 头依赖）
 
 ### 修复

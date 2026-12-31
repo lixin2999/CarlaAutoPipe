@@ -5,6 +5,7 @@
 #include "AssetRegistryModule.h"
 #include "Engine/SkeletalMesh.h"
 #include "PhysicsEngine/PhysicsAsset.h"
+#include "PhysicsEngine/SkeletalBodySetup.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "PhysicsEngine/AggregateGeom.h"
 #include "PhysicsEngine/ConvexElem.h"
@@ -16,11 +17,9 @@ namespace
 	const TCHAR* WheelBones4[] = { TEXT("FL_Wheel"), TEXT("FR_Wheel"), TEXT("RL_Wheel"), TEXT("RR_Wheel") };
 	const TCHAR* WheelBones2[] = { TEXT("FL_Wheel"), TEXT("RL_Wheel") };
 
-	UBodySetup* NewBodySetup(UObject* Outer, const FName Name)
+	USkeletalBodySetup* NewBodySetup(UPhysicsAsset* Phys, const FName Name)
 	{
-		UBodySetup* Body = NewObject<UBodySetup>(Outer, Name);
-		Body->BodyInstance.bUseComplexAsSimpleCollision = false;
-		Body->bGenerateHitEvents = true;
+		USkeletalBodySetup* Body = NewObject<USkeletalBodySetup>(Phys, Name);
 		return Body;
 	}
 }
@@ -28,7 +27,7 @@ namespace
 UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 	const FCarlaVehicleManifest& Manifest)
 {
-	if (!Mesh || !Mesh->GetSkeleton())
+	if (!Mesh || !Mesh->Skeleton)
 	{
 		return nullptr;
 	}
@@ -40,19 +39,16 @@ UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 	const FString AssetName = FString::Printf(TEXT("%s_PhysicsAsset"), *ModelName);
 
 	UPhysicsAsset* Phys = NewObject<UPhysicsAsset>(Pkg, *AssetName, RF_Standalone);
-	Phys->SkeletalBodySetups.Empty();
-	Phys->AnalysisFilter = nullptr;
-	Phys->PhysicalAnimationData.Empty();   // 1. 清理 UE 自动生成的默认产物（胶囊等）
+	Phys->SkeletalBodySetups.Empty();   // 清理 UE 自动生成的默认产物（胶囊等）
 
-	USkeleton* Skeleton = Mesh->GetSkeleton();
-	const TArray<const TCHAR*>& WheelBones =
-		(Manifest.Wheels == 2) ? TArray<const TCHAR*>({ WheelBones2 })
-							   : TArray<const TCHAR*>({ WheelBones4 });
+	const TCHAR* const* WheelBones = (Manifest.Wheels == 2) ? WheelBones2 : WheelBones4;
+	const int32 WheelBoneCount = (Manifest.Wheels == 2) ? 2 : 4;
+	const FReferenceSkeleton& RefSkeleton = Mesh->RefSkeleton;
 
 	// 2. 车身：SingleConvexHull 单凸包（Manifest.body_type 已锁死枚举）
 	{
-		const FReferenceSkeleton& RefSkeleton = Mesh->GetRefSkeleton();
-		const FBoneIndexType BaseIdx = (FBoneIndexType)RefSkeleton.FindBoneIndex(FName(TEXT("Vehicle_Base")));
+		const FBoneIndexType BaseIdx =
+			(FBoneIndexType)RefSkeleton.FindBoneIndex(FName(TEXT("Vehicle_Base")));
 		// ★骨骼索引缺失必须失败：INDEX_NONE 会产生未绑定骨骼的碰撞体，导致
 		// “模型可见但无法驾驶/转向失效”，且后续配对校验无法感知。失败前释放
 		// RF_Standalone 资产避免常驻内存（V1.4 §4.3 内存安全）。
@@ -60,52 +56,61 @@ UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 		{
 			UE_LOG(LogCarlaAssetImport, Error,
 				TEXT("Vehicle_Base bone not found in ref skeleton"));
-			Phys->MarkAsGarbage();
+			Phys->MarkPendingKill();
 			return nullptr;
 		}
-		UBodySetup* BodySetup = NewBodySetup(Phys, TEXT("BodySetup_Vehicle_Base"));
-		UConvexElem* Convex = NewObject<UConvexElem>(BodySetup, TEXT("ConvexBody"));
+		USkeletalBodySetup* BodySetup = NewBodySetup(Phys, FName(TEXT("BodySetup_Vehicle_Base")));
+		BodySetup->BoneName = FName(TEXT("Vehicle_Base"));
+
+		FKConvexElem Convex;
 		// 凸包顶点：以网格包围盒八角作为兜底几何（保存时 PhysX cook 会基于
 		// 车身网格重算真实 SingleConvexHull；无 cook 环境下包围盒仍可碰撞）。
 		const FBox Bounds = Mesh->GetBounds().GetBox();
-		Convex->VertexData.Reset();
+		Convex.VertexData.Reset();
 		for (int32 Corner = 0; Corner < 8; ++Corner)
 		{
-			Convex->VertexData.Add(FVector(
+			Convex.VertexData.Add(FVector(
 				(Corner & 1) ? Bounds.Max.X : Bounds.Min.X,
 				(Corner & 2) ? Bounds.Max.Y : Bounds.Min.Y,
 				(Corner & 4) ? Bounds.Max.Z : Bounds.Min.Z));
 		}
-		Convex->ElemScale = FVector(0.98f, 0.98f, 0.98f);   // 微内缩防止与地面 Z-fighting
+		Convex.ElemScale = FVector(0.98f, 0.98f, 0.98f);   // 微内缩防止与地面 Z-fighting
 		BodySetup->AggGeom.ConvexElems.Add(Convex);
 		BodySetup->BodyInstance.SetCollisionProfileName(TEXT("PhysicsBody"));
 		BodySetup->BodyInstance.bSimulatePhysics = false;   // 车身由车辆组件驱动
-		BodySetup->BodyInstance.SetInstanceMass(Manifest.Physics.MassKg);
-		Phys->AddBodySetup(FName(TEXT("Vehicle_Base")), BaseIdx, BodySetup);
+		BodySetup->BodyInstance.bOverrideMass = true;
+		BodySetup->BodyInstance.MassInKgOverride = Manifest.Physics.MassKg;
+		Phys->SkeletalBodySetups.Add(BodySetup);
 	}
 
 	// 3. 车轮：Sphere / Kinematic / HitEvents（半径米→厘米）
 	const float WheelRadiusCM = Manifest.Physics.ShapeRadiusM * 100.0f;
-	for (const TCHAR* Bone : WheelBones)
+	for (int32 WheelIdx = 0; WheelIdx < WheelBoneCount; ++WheelIdx)
 	{
-		const FReferenceSkeleton& RefSkeleton = Mesh->GetRefSkeleton();
-		const FBoneIndexType BoneIdx = (FBoneIndexType)RefSkeleton.FindBoneIndex(FName(Bone));
+		const TCHAR* Bone = WheelBones[WheelIdx];
+		const FBoneIndexType BoneIdx =
+			(FBoneIndexType)RefSkeleton.FindBoneIndex(FName(Bone));
 		if (BoneIdx == INDEX_NONE)   // ★同上：车轮骨骼缺失即失败，不静默 INDEX_NONE
 		{
 			UE_LOG(LogCarlaAssetImport, Error,
 				TEXT("Wheel bone not found in ref skeleton: %s"), Bone);
-			Phys->MarkAsGarbage();
+			Phys->MarkPendingKill();
 			return nullptr;
 		}
-		UBodySetup* WheelBody = NewBodySetup(Phys, FName(*FString::Printf(
+		USkeletalBodySetup* WheelBody = NewBodySetup(Phys, FName(*FString::Printf(
 			TEXT("BodySetup_%s"), Bone)));
-		USphereElem* Sphere = NewObject<USphereElem>(WheelBody, TEXT("WheelSphere"));
-		Sphere->Radius = WheelRadiusCM;
+		WheelBody->BoneName = FName(Bone);
+		FSphereElem Sphere;
+		Sphere.Radius = WheelRadiusCM;
 		WheelBody->AggGeom.SphereElems.Add(Sphere);
 		WheelBody->BodyInstance.SetCollisionProfileName(TEXT("BlockAll"));
 		WheelBody->BodyInstance.bSimulatePhysics = false; // Kinematic：由车轮蓝图驱动
-		WheelBody->bGenerateHitEvents = Manifest.Physics.bGenerateHitEvents;
-		Phys->AddBodySetup(FName(Bone), BoneIdx, WheelBody);
+		if (FBoolProperty* HitProp = CastField<FBoolProperty>(
+			USkeletalBodySetup::StaticClass()->FindPropertyByName(TEXT("bGenerateHitEvents"))))
+		{
+			HitProp->SetPropertyValue_InContainer(WheelBody, Manifest.Physics.bGenerateHitEvents);
+		}
+		Phys->SkeletalBodySetups.Add(WheelBody);
 	}
 
 	// 4. 约束校验（断言：骨骼与碰撞体一一对应，避免转向失效）
@@ -115,7 +120,7 @@ UPhysicsAsset* UCarlaVehiclePhysicsBuilder::Build(USkeletalMesh* Mesh,
 		UE_LOG(LogCarlaAssetImport, Error,
 			TEXT("Physics assertion failed — bones without collision body: %s"),
 			*FString::Join(Missing, TEXT(", ")));
-		Phys->MarkAsGarbage();   // ★失败路径释放 RF_Standalone 资产，避免进程内常驻
+		Phys->MarkPendingKill();   // ★失败路径释放 RF_Standalone 资产，避免进程内常驻
 		return nullptr;
 	}
 
@@ -132,9 +137,10 @@ TArray<FString> UCarlaVehiclePhysicsBuilder::ValidateBoneCoverage(
 	TArray<FString> Missing;
 	auto HasBodyFor = [Phys](const TCHAR* Bone)
 	{
-		for (const FPhysicalBonePair& Pair : Phys->SkeletalBodySetups)
+		const FName Target(Bone);
+		for (const USkeletalBodySetup* Body : Phys->SkeletalBodySetups)
 		{
-			if (Pair.BoneName == FName(Bone) && Pair.Value)
+			if (Body && Body->BoneName == Target)
 			{
 				return true;
 			}
@@ -145,11 +151,11 @@ TArray<FString> UCarlaVehiclePhysicsBuilder::ValidateBoneCoverage(
 	{
 		Missing.Add(TEXT("Vehicle_Base"));
 	}
-	const int32 Idx = Manifest.Wheels == 2 ? 2 : 4;
-	for (int32 i = 0; i < Idx; ++i)
+	const int32 Count = Manifest.Wheels == 2 ? 2 : 4;
+	const TCHAR* const* WheelBones = (Manifest.Wheels == 2) ? WheelBones2 : WheelBones4;
+	for (int32 i = 0; i < Count; ++i)
 	{
-		const FString Bone = Manifest.Wheels == 2
-			? FString(WheelBones2[i]) : FString(WheelBones4[i]);
+		const FString Bone(WheelBones[i]);
 		if (!HasBodyFor(*Bone))
 		{
 			Missing.Add(Bone);

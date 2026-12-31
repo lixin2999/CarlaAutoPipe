@@ -20,6 +20,7 @@
 #include "HAL/PlatformProcess.h"
 #include "NavigationSystem.h"
 #include "FileHelpers.h"
+#include "EditorLoadingAndSavingUtils.h"
 #include "Misc/Paths.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
@@ -161,7 +162,7 @@ bool UCarlaMapImporter::AdaptMaterials(const FCarlaMapManifest& Manifest)
 			continue;
 		}
 		++Total;
-		if (Mesh->GetStaticMaterials().Num() == 0)
+		if (Mesh->StaticMaterials.Num() == 0)
 		{
 			++Gray;
 		}
@@ -208,7 +209,8 @@ bool UCarlaMapImporter::WaitForSceneReady(UWorld* World, float TimeoutSec)
 			for (UActorComponent* Comp : Comps)
 			{
 				UPrimitiveComponent* Prim = Cast<UPrimitiveComponent>(Comp);
-				if (Prim && Prim->IsRegistered() && !Prim->BodyInstance.bPhysicsStateCreated)
+				if (Prim && Prim->IsRegistered() && Prim->IsCollisionEnabled() &&
+					!Prim->BodyInstance.IsValidBodyInstance())
 				{
 					bPhysicsPending = true;
 					break;
@@ -300,17 +302,9 @@ bool UCarlaMapImporter::BuildNavMesh(const FCarlaMapManifest& Manifest, bool bPe
 		ApplyAgentProfile(World, Manifest.AgentRadiusCM, Manifest.AgentHeightCM,
 			Manifest.MaxClimbCM);
 	}
-	const bool bBuilt = NavSys->Build();
-	if (!bBuilt)
-	{
-		LogIssue(TEXT("ERROR"), TEXT("MAP_NAV_BUILD_FAIL"),
-			FString::Printf(TEXT("RebuildNavigation failed (%s pass)"),
-				bPedestrianPass ? TEXT("pedestrian") : TEXT("vehicle")),
-			TEXT("查看 Navigation 构建日志；简模轨建议行人导航关闭"));
-		return false;
-	}
+	NavSys->Build();
 	LogIssue(TEXT("INFO"), TEXT("MAP_NAV_PASS_DONE"),
-		FString::Printf(TEXT("%s NavMesh rebuilt with async-wait guard"),
+		FString::Printf(TEXT("%s NavMesh rebuild triggered (async-wait guard passed)"),
 			bPedestrianPass ? TEXT("pedestrian") : TEXT("vehicle")), TEXT(""));
 	return true;
 }
@@ -324,7 +318,7 @@ bool UCarlaMapImporter::RegisterLevel(const FCarlaMapManifest& Manifest)
 	}
 	// 保存关卡包：使其出现在 /Game/Carla/Maps 下，world.load_map 可直接加载
 	TArray<UPackage*> Pkgs = { World->GetPackage() };
-	const bool bSaved = FEditorFileUtils::SavePackages(Pkgs, false);
+	const bool bSaved = UEditorLoadingAndSavingUtils::SavePackages(Pkgs);
 	if (!bSaved)
 	{
 		LogIssue(TEXT("ERROR"), TEXT("MAP_LEVEL_SAVE_FAIL"),

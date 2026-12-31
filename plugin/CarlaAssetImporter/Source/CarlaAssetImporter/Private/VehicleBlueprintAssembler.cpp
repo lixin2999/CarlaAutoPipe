@@ -21,7 +21,7 @@ bool UCarlaVehicleBlueprintAssembler::SetSoftClassPathProperty(UObject* Object,
 	}
 	if (FClassProperty* ClassProp = CastField<FClassProperty>(Prop))
 	{
-		UClass* Resolved = Value.TryResolveClass();
+		UClass* Resolved = Cast<UClass>(Value.TryLoad());
 		if (Resolved)
 		{
 			ClassProp->SetObjectPropertyValue(
@@ -80,7 +80,7 @@ bool UCarlaVehicleBlueprintAssembler::ApplyManifest(UBlueprint* BP,
 	if (Name.Contains(TEXT("AnimBP")))
 	{
 		// 动画蓝图：仅刷新 Skeleton 引用（程序化动画逻辑保持原样）
-		SetSoftClassPathProperty(CDO, TEXT("SkeletonToUse"), FSoftObjectPath(NewMesh->GetSkeleton()));
+		SetSoftClassPathProperty(CDO, TEXT("SkeletonToUse"), FSoftObjectPath(NewMesh->Skeleton));
 		bHandled = true;
 	}
 	else if (Name.Contains(TEXT("FrontWheel")) || Name.Contains(TEXT("RearWheel")))
